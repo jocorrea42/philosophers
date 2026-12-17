@@ -37,7 +37,7 @@ void	destroy_all(char *str, t_program *program)
 	pthread_mutex_destroy(&program->write_lock);
 	pthread_mutex_destroy(&program->meal_lock);
 	pthread_mutex_destroy(&program->dead_lock);
-	while (++i < program->nphilos)
+	while (program->philos && ++i < program->nphilos)
 		pthread_mutex_destroy(&program->philos[i].lfork);
 	free(program->philos);
 }
@@ -48,7 +48,12 @@ int	ft_usleep(size_t milliseconds)
 
 	start = get_time();
 	while ((get_time() - start) < milliseconds)
-		usleep(500);
+	{
+		if (milliseconds - (get_time() - start) > 5)
+			usleep(1000);
+		else
+			usleep(100);
+	}
 	return (0);
 }
 
@@ -57,6 +62,6 @@ size_t	get_time(void)
 	struct timeval	time;
 
 	if (gettimeofday(&time, NULL) == -1)
-		write(2, "gettimeofday() error\n", 22);
+		write(2, "gettimeofday() error\n", 21);
 	return (time.tv_sec * 1000 + time.tv_usec / 1000);
 }

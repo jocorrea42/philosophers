@@ -14,17 +14,20 @@
 
 int	fill_philo(t_program *program, char **argv, int i)
 {
+	size_t	start;
+
 	program->philos = malloc(sizeof(t_philo) * program->nphilos);
 	if (!program->philos)
 		return (write(2, "Malloc bad\n", 11), 1);
+	start = get_time();
 	while (++i < program->nphilos)
 	{
 		program->philos[i].id = i + 1;
 		program->philos[i].num_philo = &program->nphilos;
 		program->philos[i].eating = 0;
 		program->philos[i].meal_eaten = 0;
-		program->philos[i].start_time = get_time();
-		program->philos[i].last_meal = get_time();
+		program->philos[i].start_time = start;
+		program->philos[i].last_meal = start;
 		program->philos[i].dead = &program->is_dead;
 		program->philos[i].dead_lock = &program->dead_lock;
 		program->philos[i].write_lock = &program->write_lock;
@@ -53,7 +56,12 @@ int	init_program(t_program *program, char **argv)
 	if (argv[5])
 		program->time_eat = ft_atoi(argv[5]);
 	if (fill_philo(program, argv, i))
-		return (1);
+	{
+		pthread_mutex_destroy(&program->dead_lock);
+		pthread_mutex_destroy(&program->write_lock);
+		pthread_mutex_destroy(&program->meal_lock);
+		return (0);
+	}
 	i = 0;
 	program->philos[i].rfork = &program->philos[nf - 1].lfork;
 	while (++i < program->nphilos)

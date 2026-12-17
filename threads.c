@@ -39,31 +39,50 @@ void	*philo_task(void *pointer)
 	while (!is_alive(philo))
 	{
 		eat(philo);
+		if (is_alive(philo) || *philo->num_philo == 1)
+			break ;
 		dream(philo);
-		think(*philo);
+		if (is_alive(philo))
+			break ;
+		think(philo);
 	}
 	return (pointer);
+}
+
+static void	join_all(t_program *prog, pthread_t observer, int created)
+{
+	int	i;
+
+	pthread_join(observer, NULL);
+	i = -1;
+	while (++i < created)
+		pthread_join(prog->philos[i].thread, NULL);
 }
 
 int	create_threads(t_program *prog)
 {
 	int			i;
+	int			created;
 	pthread_t	observer;
 
 	if (pthread_create(&observer, NULL, &monitor, prog) != 0)
-		destroy_all("Thread creation error", prog);
+		return (write(2, "Thread creation error\n", 22), 1);
 	i = -1;
+	created = 0;
 	while (++i < prog->nphilos)
 	{
 		if (pthread_create(&prog->philos[i].thread, NULL, &philo_task,
 				&prog->philos[i]) != 0)
-			destroy_all("Thread creation error", prog);
+			break ;
+		created++;
 	}
-	if (pthread_join(observer, NULL) != 0)
-		destroy_all("Thread join error", prog);
-	i = -1;
-	while (++i < prog->nphilos)
-		if (pthread_join(prog->philos[i].thread, NULL) != 0)
-			destroy_all("Thread join error", prog);
-	return (0);
+	if (created < prog->nphilos)
+	{
+		pthread_mutex_lock(&prog->dead_lock);
+		prog->is_dead = 1;
+		pthread_mutex_unlock(&prog->dead_lock);
+		write(2, "Thread creation error\n", 22);
+	}
+	join_all(prog, observer, created);
+	return (created < prog->nphilos);
 }

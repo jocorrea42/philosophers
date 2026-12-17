@@ -18,16 +18,16 @@ CC = gcc
 
 RM = rm -f
 
-CFLAGS = -Wall -Wextra -Werror -MMD
+CFLAGS = -Wall -Wextra -Werror -MMD -pthread
 
-INCLUDE = -Iphilo.h
+INCLUDE = -I.
 
 NAME = philo
 
 DEPS= $(OBJS:.o=.d)
 
 # Metodo implicito
-%.o: %.c $(INCLUDE)
+%.o: %.c philo.h
 	@$(CC) $(CFLAGS) $(INCLUDE) -c $< -o $@
 
 

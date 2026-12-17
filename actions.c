@@ -23,34 +23,70 @@ void	print_message(char *str, t_philo *philo)
 	pthread_mutex_unlock(philo->write_lock);
 }
 
-void	think(t_philo philo)
+void	think(t_philo *philo)
 {
-	print_message("is thinking", &philo);
+	print_message("is thinking", philo);
+	if (*philo->num_philo % 2 == 1 && philo->time_to_die
+		> philo->time_to_eat + philo->time_to_sleep)
+		ft_usleep((philo->time_to_die - philo->time_to_eat
+				- philo->time_to_sleep) / 2);
 }
 
 void	dream(t_philo *philo)
 {
+	if (is_alive(philo))
+		return ;
 	print_message("is sleeping", philo);
 	ft_usleep(philo->time_to_sleep);
 }
 
-void	eat(t_philo *philo)
+static int	take_forks(t_philo *philo, pthread_mutex_t *first,
+			pthread_mutex_t *second)
 {
-	pthread_mutex_lock(philo->rfork);
-	print_message("has taken a r_fork", philo);
+	pthread_mutex_lock(first);
+	print_message("has taken a fork", philo);
 	if (*philo->num_philo == 1)
 	{
 		ft_usleep(philo->time_to_die);
-		pthread_mutex_unlock(philo->rfork);
+		pthread_mutex_unlock(first);
+		return (0);
 	}
-	pthread_mutex_lock(&philo->lfork);
-	print_message("has taken a l_fork", philo);
+	if (is_alive(philo))
+	{
+		pthread_mutex_unlock(first);
+		return (0);
+	}
+	pthread_mutex_lock(second);
+	print_message("has taken a fork", philo);
+	if (is_alive(philo))
+	{
+		pthread_mutex_unlock(second);
+		pthread_mutex_unlock(first);
+		return (0);
+	}
+	return (1);
+}
+
+void	eat(t_philo *philo)
+{
+	pthread_mutex_t	*first;
+	pthread_mutex_t	*second;
+
+	first = philo->rfork;
+	second = &philo->lfork;
+	if (philo->id % 2 == 0)
+	{
+		first = &philo->lfork;
+		second = philo->rfork;
+	}
+	if (!take_forks(philo, first, second))
+		return ;
 	print_message("is eating", philo);
 	pthread_mutex_lock(philo->meal_lock);
 	philo->last_meal = get_time();
 	philo->meal_eaten++;
 	pthread_mutex_unlock(philo->meal_lock);
 	ft_usleep(philo->time_to_eat);
-	pthread_mutex_unlock(&philo->lfork);
-	pthread_mutex_unlock(philo->rfork);
+	pthread_mutex_unlock(second);
+	pthread_mutex_unlock(first);
 }

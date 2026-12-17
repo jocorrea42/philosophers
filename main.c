@@ -31,11 +31,11 @@ int	ft_atoi(const char *str)
 	}
 	while (str[i] && ft_isdigit(str[i]))
 	{
-		if (res > __LONG_LONG_MAX__ && sig == 1)
-			return (0);
-		if (res > __LONG_LONG_MAX__ && sig == -1)
+		if (res > 214748364)
 			return (-1);
 		res = (str[i] - '0') + (res * 10);
+		if (res > 2147483647)
+			return (-1);
 		i++;
 	}
 	return (res * sig);
@@ -48,6 +48,8 @@ static int	is_num(char *str)
 	i = 0;
 	if (str[i] == '+')
 		i++;
+	if (!str[i])
+		return (0);
 	while (str[i] && ft_isdigit(str[i]))
 		i++;
 	if (str[i] != '\0')
@@ -58,16 +60,16 @@ static int	is_num(char *str)
 int	check_input(char **argv)
 {
 	if (!is_num(argv[1]) || ft_atoi(argv[1]) > 200 || ft_atoi(argv[1]) <= 0)
-		return (write(2, "Invalid philosophers number\n", 29), 1);
+		return (write(2, "Invalid philosophers number\n", 28), 1);
 	if (!is_num(argv[2]) || ft_atoi(argv[2]) <= 0)
-		return (write(2, "Invalid time to die\n", 21), 1);
+		return (write(2, "Invalid time to die\n", 20), 1);
 	if (!is_num(argv[3]) || ft_atoi(argv[3]) <= 0)
-		return (write(2, "Invalid time to eat\n", 21), 1);
+		return (write(2, "Invalid time to eat\n", 20), 1);
 	if (!is_num(argv[4]) || ft_atoi(argv[4]) <= 0)
-		return (write(2, "Invalid time to sleep\n", 23), 1);
+		return (write(2, "Invalid time to sleep\n", 22), 1);
 	if (argv[5] && (!is_num(argv[5]) || ft_atoi(argv[5]) <= 0))
 		return (write(2, "Invalid number of times each philosopher must eat\n",
-				51), 1);
+				50), 1);
 	return (0);
 }
 
@@ -76,13 +78,16 @@ int	main(int args, char	**argv)
 	t_program	program;
 
 	if (args != 5 && args != 6)
-		return (write(2, "Invalid argument numbers\n", 25));
+		return (write(2, "Invalid argument numbers\n", 25), 1);
 	if (check_input(argv))
 		return (1);
 	if (!init_program(&program, argv))
 		return (1);
 	if (create_threads(&program))
+	{
+		destroy_all(NULL, &program);
 		return (1);
+	}
 	destroy_all(NULL, &program);
 	return (0);
 }
